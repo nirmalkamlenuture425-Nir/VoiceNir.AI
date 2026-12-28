@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceNir AI - AI Voice Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080d18;color:#fff;min-height:100vh}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #202b40}
+.logo{font-size:25px;font-weight:bold;color:#8b83ff}
+.logo span{color:#fff}
+nav a{color:#c4c8d5;text-decoration:none;margin-left:18px;font-size:14px}
+.hero{text-align:center;padding:55px 15px 30px}
+.hero h1{font-size:38px;margin-bottom:15px}
+.hero h1 span{color:#9288ff}
+.hero p{color:#aab2c5;line-height:1.7}
+.badge{display:inline-block;color:#a99fff;background:#1b2040;padding:8px 15px;border-radius:30px;margin-bottom:20px;font-size:13px}
+.container{max-width:850px;margin:25px auto;padding:25px;background:#111a2b;border:1px solid #29344c;border-radius:18px}
+label{display:block;margin:18px 0 9px;color:#dce1f0;font-size:14px}
+textarea,select{width:100%;padding:14px;background:#091120;border:1px solid #34415c;border-radius:9px;color:white;font-size:15px;outline:none}
+textarea{height:160px;resize:vertical;line-height:1.6}
+textarea:focus,select:focus{border-color:#9288ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+button{border:0;padding:13px 20px;border-radius:9px;font-size:14px;font-weight:bold;cursor:pointer}
+.primary{background:linear-gradient(90deg,#7566ff,#a05cff);color:white}
+.secondary{background:#25314a;color:white}
+.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+button:active{transform:scale(.97)}
+.status{color:#a9b2c7;margin-top:18px;font-size:13px}
+.range{width:100%;accent-color:#9185ff}
+footer{text-align:center;color:#8490a8;padding:30px;font-size:13px}
+@media(max-width:600px){
+.hero h1{font-size:29px}
+.container{margin:15px;padding:18px}
+.grid{grid-template-columns:1fr}
+nav a{margin-left:8px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">VoiceNir<span>.AI</span></div>
+<nav>
+<a href="#">Home</a>
+<a href="#generator">Generator</a>
+<a href="#about">About</a>
+</nav>
+</header>
+
+<section class="hero">
+<div class="badge">✦ AI TEXT TO SPEECH STUDIO</div>
+<h1>Turn Text Into <span>Natural Voice</span></h1>
+<p>Create voiceovers using the voices available on your device.<br>
+Simple, fast and easy to use.</p>
+</section>
+
+<div class="container" id="generator">
+<h2>🎙 Voice Generator</h2>
+
+<label>Enter Your Text</label>
+<textarea id="text" placeholder="Type or paste your text here..."></textarea>
+
+<div class="grid">
+<div>
+<label>Select Language</label>
+<select id="language">
+<option value="">Loading languages...</option>
+</select>
+</div>
+
+<div>
+<label>Select Voice</label>
+<select id="voice">
+<option value="">Default Voice</option>
+</select>
+</div>
+
+<div>
+<label>Voice Type</label>
+<select id="gender">
+<option value="all">All Voices</option>
+<option value="female">Female (estimated)</option>
+<option value="male">Male (estimated)</option>
+</select>
+</div>
+
+<div>
+<label>Speaking Speed</label>
+<input class="range" type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+<p id="speedValue">1.0x</p>
+</div>
+
+<div>
+<label>Voice Pitch</label>
+<input class="range" type="range" id="pitch" min="0.5" max="2" step="0.1" value="1">
+<p id="pitchValue">1.0</p>
+</div>
+</div>
+
+<div class="buttons">
+<button class="primary" onclick="speak()">▶ Generate Voice</button>
+<button class="secondary" onclick="pauseVoice()">Ⅱ Pause</button>
+<button class="secondary" onclick="resumeVoice()">▶ Resume</button>
+<button class="secondary" onclick="stopVoice()">■ Stop</button>
+</div>
+
+<p class="status" id="status">Ready to create your voice.</p>
+</div>
+
+<section class="hero" id="about">
+<h2>About VoiceNir.AI</h2>
+<p>Your simple destination for text-to-speech voice creation.</p>
+</section>
+
+<footer>© 2026 VoiceNir.AI | All Rights Reserved</footer>
+
+<script>
+const synth = window.speechSynthesis;
+let voices = [];
+
+function loadVoices(){
+ voices = synth.getVoices();
+ const lang = document.getElementById("language");
+ const previous = lang.value;
+ const languages = [...new Set(voices.map(v=>v.lang))].sort();
+
+ lang.innerHTML = "";
+ languages.forEach(l=>{
+  let o=document.createElement("option");
+  o.value=l;
+  o.textContent=l;
+  lang.appendChild(o);
+ });
+ if(languages.includes(previous)) lang.value=previous;
+ updateVoices();
+}
+
+function updateVoices(){
+ const lang=document.getElementById("language").value;
+ const gender=document.getElementById("gender").value;
+ const select=document.getElementById("voice");
+
+ let list=voices.filter(v=>!lang || v.lang===lang);
+
+ if(gender!=="all"){
+  list=list.filter(v=>{
+   const name=v.name.toLowerCase();
+   const female=/female|woman|zira|samantha|karen|susan|victoria|google us english/i.test(name);
+   const male=/male|man|david|mark|daniel|james|guy/i.test(name);
+   return gender==="female"?female:male;
+  });
+ }
+
+ select.innerHTML="";
+ if(!list.length){
+  select.innerHTML='<option value="">No matching voice available</option>';
+  return;
+ }
+
+ list.forEach(v=>{
+  let o=document.createElement("option");
+  o.value=voices.indexOf(v);
+  o.textContent=v.name+" ("+v.lang+")";
+  select.appendChild(o);
+ });
+}
+
+function speak(){
+ stopVoice();
+ const text=document.getElementById("text").value.trim();
+ if(!text){
+  document.getElementById("status").textContent="Please enter some text first.";
+  return;
+ }
+ const utterance=new SpeechSynthesisUtterance(text);
+ const index=document.getElementById("voice").value;
+ if(index!==""){
+  utterance.voice=voices[Number(index)];
+ }
+ utterance.rate=Number(document.getElementById("speed").value);
+ utterance.pitch=Number(document.getElementById("pitch").value);
+ utterance.onstart=()=>statusText("Speaking...");
+ utterance.onend=()=>statusText("Voice finished.");
+ utterance.onerror=()=>statusText("Voice playback error.");
+ synth.speak(utterance);
+}
+
+function pauseVoice(){
+ if(synth.speaking){synth.pause();statusText("Paused.");}
+}
+function resumeVoice(){
+ if(synth.paused){synth.resume();statusText("Resumed.");}
+}
+function stopVoice(){
+ synth.cancel();
+ statusText("Stopped.");
+}
+function statusText(t){
+ document.getElementById("status").textContent=t;
+}
+
+document.getElementById("language").addEventListener("change",updateVoices);
+document.getElementById("gender").addEventListener("change",updateVoices);
+document.getElementById("speed").addEventListener("input",e=>{
+ document.getElementById("speedValue").textContent=e.target.value+"x";
+});
+document.getElementById("pitch").addEventListener("input",e=>{
+ document.getElementById("pitchValue").textContent=e.target.value;
+});
+
+if("onvoiceschanged" in synth){
+ synth.onvoiceschanged=loadVoices;
+}
+loadVoices();
+</script>
+</body>
+</html>
