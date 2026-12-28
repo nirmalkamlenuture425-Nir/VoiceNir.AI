@@ -121,22 +121,47 @@ Simple, fast and easy to use.</p>
 const synth = window.speechSynthesis;
 let voices = [];
 
-function loadVoices(){
- voices = synth.getVoices();
- const lang = document.getElementById("language");
- const previous = lang.value;
- const languages = [...new Set(voices.map(v=>v.lang))].sort();
+function languageName(code) {
+  const parts = code.replace("_", "-").split("-");
+  const language = new Intl.DisplayNames(
+    ["en"], { type: "language" }
+  ).of(parts[0]);
 
- lang.innerHTML = "";
- languages.forEach(l=>{
-  let o=document.createElement("option");
-  o.value=l;
-  o.textContent=l;
-  lang.appendChild(o);
- });
- if(languages.includes(previous)) lang.value=previous;
- updateVoices();
+  const region = parts[1]
+    ? new Intl.DisplayNames(
+        ["en"], { type: "region" }
+      ).of(parts[1])
+    : "";
+
+  return language + (region ? " (" + region + ")" : "");
 }
+
+function loadVoices() {
+  voices = synth.getVoices();
+
+  const lang = document.getElementById("language");
+  const previous = lang.value;
+
+  const languages = [...new Set(
+    voices.map(v => v.lang)
+  )].sort();
+
+  lang.innerHTML = "";
+
+  languages.forEach(code => {
+    const option = document.createElement("option");
+    option.value = code;
+    option.textContent = languageName(code);
+    lang.appendChild(option);
+  });
+
+  if (languages.includes(previous)) {
+    lang.value = previous;
+  }
+
+  updateVoices();
+}
+
 
 function updateVoices(){
  const lang=document.getElementById("language").value;
